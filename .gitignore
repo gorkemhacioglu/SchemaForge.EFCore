@@ -1,0 +1,25 @@
+## .NET build outputs
+bin/
+obj/
+artifacts/
+publish/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+
+## NuGet
+*.nupkg
+*.snupkg
+packages/
+
+## IDE
+.vs/
+.idea/
+.vscode/
+*.DotSettings.user
+
+## OS
+Thumbs.db
+.DS_Store

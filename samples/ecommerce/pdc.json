@@ -1,0 +1,66 @@
+{
+  "namespace": "Acme.Shop.Domain",
+  "dbContextName": "ShopDbContext",
+  "entities": [
+    {
+      "name": "Product",
+      "table": "products",
+      "properties": [
+        { "name": "Id", "type": "guid", "required": true },
+        { "name": "Sku", "type": "string", "required": true, "maxLength": 40 },
+        { "name": "Name", "type": "string", "required": true, "maxLength": 200 },
+        { "name": "Price", "type": "decimal", "required": true, "precision": 18, "scale": 2 },
+        { "name": "IsActive", "type": "bool", "required": true, "defaultValue": "true" }
+      ],
+      "primaryKey": ["Id"],
+      "indexes": [
+        { "name": "IX_products_sku", "properties": ["Sku"], "unique": true }
+      ],
+      "relationships": [
+        { "type": "one-to-many", "target": "OrderItem", "navigation": "OrderItems", "inverseNavigation": "Product", "foreignKey": ["ProductId"] }
+      ]
+    },
+    {
+      "name": "Customer",
+      "table": "customers",
+      "properties": [
+        { "name": "Id", "type": "guid", "required": true },
+        { "name": "Email", "type": "string", "required": true, "maxLength": 320 },
+        { "name": "Name", "type": "string", "required": true, "maxLength": 200 }
+      ],
+      "primaryKey": ["Id"],
+      "indexes": [
+        { "name": "IX_customers_email", "properties": ["Email"], "unique": true }
+      ],
+      "relationships": [
+        { "type": "one-to-many", "target": "Order", "navigation": "Orders", "inverseNavigation": "Customer", "foreignKey": ["CustomerId"] }
+      ]
+    },
+    {
+      "name": "Order",
+      "table": "orders",
+      "properties": [
+        { "name": "Id", "type": "guid", "required": true },
+        { "name": "OrderNumber", "type": "string", "required": true, "maxLength": 40 },
+        { "name": "CustomerId", "type": "guid", "required": true },
+        { "name": "PlacedAt", "type": "dateTime", "required": true }
+      ],
+      "primaryKey": ["Id"],
+      "relationships": [
+        { "type": "one-to-many", "target": "OrderItem", "navigation": "Items", "inverseNavigation": "Order", "foreignKey": ["OrderId"] }
+      ]
+    },
+    {
+      "name": "OrderItem",
+      "table": "order_items",
+      "properties": [
+        { "name": "Id", "type": "guid", "required": true },
+        { "name": "OrderId", "type": "guid", "required": true },
+        { "name": "ProductId", "type": "guid", "required": true },
+        { "name": "Quantity", "type": "int", "required": true },
+        { "name": "UnitPrice", "type": "decimal", "required": true, "precision": 18, "scale": 2 }
+      ],
+      "primaryKey": ["Id"]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>SchemaForge.EFCore.Cli</RootNamespace>
+    <AssemblyName>schemaforge-efcore</AssemblyName>
+    <PackageId>SchemaForge.EFCore.Cli</PackageId>
+    <Description>Command-line tool for SchemaForge.EFCore: generate EF Core Code First models from PDC definitions.</Description>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>schemaforge-efcore</ToolCommandName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SchemaForge.EFCore\SchemaForge.EFCore.csproj" />
+  </ItemGroup>
+</Project>

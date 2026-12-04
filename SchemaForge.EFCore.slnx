@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SchemaForge.EFCore.Cli/SchemaForge.EFCore.Cli.csproj" />
+    <Project Path="src/SchemaForge.EFCore/SchemaForge.EFCore.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SchemaForge.EFCore.Tests/SchemaForge.EFCore.Tests.csproj" />
+  </Folder>
+</Solution>
