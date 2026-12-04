@@ -92,10 +92,10 @@ public class EfCoreGeneratorTests
         Assert.Contains("public partial class ProductConfiguration : IEntityTypeConfiguration<Product>", config.Content);
         Assert.Contains("builder.ToTable(\"products\");", config.Content);
         Assert.Contains("builder.HasKey(x => x.Id);", config.Content);
-        Assert.Contains("builder.Property(x => x.Sku).IsRequired().HasMaxLength(40);", config.Content);
-        Assert.Contains("builder.Property(x => x.Price).IsRequired().HasPrecision(18, 2);", config.Content);
+        Assert.Contains("builder.Property(x => x.Sku).IsRequired().HasMaxLength(40).HasColumnName(\"Sku\");", config.Content);
+        Assert.Contains("builder.Property(x => x.Price).IsRequired().HasPrecision(18, 2).HasColumnName(\"Price\");", config.Content);
         Assert.Contains("builder.HasIndex(x => x.Sku).IsUnique().HasDatabaseName(\"IX_products_sku\");", config.Content);
-        Assert.Contains("builder.HasMany(x => x.OrderItems).WithOne(y => y.Product).HasForeignKey(y => y.ProductId).OnDelete(DeleteBehavior.Cascade);", config.Content);
+        Assert.Contains("builder.HasMany(x => x.OrderItems).WithOne(y => y.Product).HasForeignKey(y => y.ProductId).IsRequired().OnDelete(DeleteBehavior.Cascade);", config.Content);
     }
 
     [Fact]

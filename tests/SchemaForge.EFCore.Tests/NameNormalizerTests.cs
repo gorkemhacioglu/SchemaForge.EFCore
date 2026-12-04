@@ -12,6 +12,10 @@ public class NameNormalizerTests
     [InlineData("snake_case_name", "SnakeCaseName")]
     [InlineData("kebab-case", "KebabCase")]
     [InlineData("2faToken", "_2faToken")]
+    [InlineData("naïve", "Naïve")]
+    [InlineData("über_code", "ÜberCode")]
+    [InlineData("order_πρώτο", "OrderΠρώτο")]
+    [InlineData("日本語", "日本語")]
     [InlineData("", "_")]
     public void PascalCase_Normalizes(string input, string expected)
     {

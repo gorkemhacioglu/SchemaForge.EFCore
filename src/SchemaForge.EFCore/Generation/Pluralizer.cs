@@ -1,7 +1,7 @@
 namespace SchemaForge.EFCore.Generation;
 
 /// <summary>A small, best-effort English pluralizer for default <c>DbSet</c> and collection names.</summary>
-public static class Pluralizer
+internal static class Pluralizer
 {
     private static readonly Dictionary<string, string> Irregular = new(StringComparer.OrdinalIgnoreCase)
     {

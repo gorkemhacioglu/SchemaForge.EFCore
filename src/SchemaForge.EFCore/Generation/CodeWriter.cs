@@ -12,11 +12,13 @@ internal sealed class CodeWriter
     {
         if (text.Length == 0)
         {
-            _builder.AppendLine();
+            _builder.Append('\n');
             return;
         }
 
-        _builder.Append(' ', _indent * 4).AppendLine(text);
+        // Always emit '\n' (never Environment.NewLine) so generated output is
+        // byte-identical regardless of the host OS.
+        _builder.Append(' ', _indent * 4).Append(text).Append('\n');
     }
 
     public void Open(string header)

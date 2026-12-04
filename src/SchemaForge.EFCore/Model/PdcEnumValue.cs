@@ -26,25 +26,40 @@ public sealed class PdcEnumValueJsonConverter : JsonConverter<PdcEnumValue>
         if (reader.TokenType == JsonTokenType.String)
             return new PdcEnumValue { Name = reader.GetString() ?? "" };
 
+        if (reader.TokenType != JsonTokenType.StartObject)
+            throw new JsonException("A PDC enum value must be a string or an object with 'name' and optional 'value' members.");
+
         var name = "";
         long? value = null;
 
-        if (reader.TokenType == JsonTokenType.StartObject)
+        while (reader.Read())
         {
-            while (reader.Read())
+            if (reader.TokenType == JsonTokenType.EndObject)
+                break;
+            if (reader.TokenType != JsonTokenType.PropertyName)
+                continue;
+
+            var property = reader.GetString();
+            reader.Read();
+
+            if (string.Equals(property, "name", StringComparison.OrdinalIgnoreCase))
             {
-                if (reader.TokenType == JsonTokenType.EndObject)
-                    break;
-                if (reader.TokenType != JsonTokenType.PropertyName)
-                    continue;
-
-                var property = reader.GetString();
-                reader.Read();
-
-                if (string.Equals(property, "name", StringComparison.OrdinalIgnoreCase))
-                    name = reader.GetString() ?? "";
-                else if (string.Equals(property, "value", StringComparison.OrdinalIgnoreCase) && reader.TokenType == JsonTokenType.Number)
-                    value = reader.TryGetInt64(out var parsed) ? parsed : null;
+                if (reader.TokenType != JsonTokenType.String)
+                    throw new JsonException("The 'name' member of a PDC enum value must be a string.");
+                name = reader.GetString() ?? "";
+            }
+            else if (string.Equals(property, "value", StringComparison.OrdinalIgnoreCase))
+            {
+                if (reader.TokenType == JsonTokenType.Null)
+                    value = null;
+                else if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt64(out var parsed))
+                    value = parsed;
+                else
+                    throw new JsonException("The 'value' member of a PDC enum value must be a 64-bit integer.");
+            }
+            else
+            {
+                throw new JsonException($"Unknown member '{property}' on a PDC enum value.");
             }
         }
 

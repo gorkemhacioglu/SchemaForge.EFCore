@@ -48,6 +48,26 @@ Input (`pdc.json`):
 
 Output: `Product.cs`, `ProductConfiguration.cs`, and `ShopDbContext.cs`.
 
+## Programmatic use
+
+Reference the `SchemaForge.EFCore` package and call the `SchemaForgeGenerator`
+facade:
+
+```csharp
+using SchemaForge.EFCore;
+
+var json = File.ReadAllText("pdc.json");
+var result = SchemaForgeGenerator.Generate(json);
+
+foreach (var file in result.Files)
+    Console.WriteLine(file.Name);
+
+result.WriteTo("./Models");
+```
+
+Use `await SchemaForgeGenerator.GenerateFromPdcFileAsync("pdc.json")` when the
+PDC already lives on disk.
+
 ## Features
 
 - Entities, scalar properties, primary keys (including composite), unique and
@@ -63,9 +83,94 @@ Output: `Product.cs`, `ProductConfiguration.cs`, and `ShopDbContext.cs`.
 - Optional data-annotation output (`[Key]`, `[Required]`, `[MaxLength]`,
   `[Column]`, `[Precision]`, `[Index]`, `[PrimaryKey]`) alongside the fluent
   configuration.
+- Design-time support: an optional `IDesignTimeDbContextFactory<T>` for
+  `dotnet ef` migrations, plus `OnConfiguringPartial` and
+  `OnModelCreatingPartial` hooks for user customization of the generated
+  context.
 - OpenAPI/Swagger import (via NSwag) to bootstrap a PDC from an API contract,
   deriving primary keys (`x-key` or a conventional `Id`), unique indexes
   (`x-unique`), and one-to-many relationships from arrays of `$ref`.
+
+## EF Core compatibility
+
+Generated code is C# source; SchemaForge.EFCore itself does **not** ship an EF
+Core package reference. The project that compiles the generated files must add
+EF Core:
+
+| Requirement | Details |
+| ----------- | ------- |
+| EF Core version | Generated code is supported on **EF Core 8.0 or later**. It is validated against EF Core 8.0.11 (minimum) and EF Core 10.0.15 (current LTS). New projects should target .NET 10 with EF Core 10; EF Core 8 reached end of support in November 2026. |
+| Relational provider | A **relational** provider is required, e.g. `Microsoft.EntityFrameworkCore.SqlServer`, `Npgsql.EntityFrameworkCore.PostgreSQL`, or `Microsoft.EntityFrameworkCore.Sqlite`. Provider packages bring in `Microsoft.EntityFrameworkCore.Relational`, which provides the APIs generated code uses (`ToTable`, `HasDatabaseName`, `HasDefaultValue`, `HasPrecision`). The in-memory provider is not relational and cannot build migrations. |
+| Data annotations | `[Precision]` (emitted with `--annotations`) requires **EF Core 7.0 or later**. |
+| Design-time tools | `dotnet ef` migrations additionally require `Microsoft.EntityFrameworkCore.Design` in the consuming project (usually `PrivateAssets="all"`). |
+
+Generated code uses file-scoped namespaces and nullable reference types, so the
+consuming project needs C# 10+ and a compatible target framework (`.NET 8` for
+EF Core 8, `.NET 10` for EF Core 10).
+
+## Migrations and design-time support
+
+`dotnet ef` needs to construct the context without an application host. Generate
+a design-time factory and implement the configuration hook:
+
+1. Emit the factory:
+
+   ```bash
+   schemaforge-efcore generate --input pdc.json --output ./Models \
+     --namespace MyApp.Domain --design-time-factory
+   ```
+
+   Or set `GenerateDesignTimeFactory = true` on `EfCoreGeneratorOptions`.
+
+2. Add the EF Core design package to the project that compiles the generated
+   code:
+
+   ```xml
+   <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+     <PrivateAssets>all</PrivateAssets>
+     <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+   </PackageReference>
+   ```
+
+3. Configure the provider for design time by implementing the generated
+   `OnConfiguringPartial` hook in a hand-written partial-class file:
+
+   ```csharp
+   using Microsoft.EntityFrameworkCore;
+
+   namespace MyApp.Domain;
+
+   public partial class ShopDbContext
+   {
+       partial void OnConfiguringPartial(DbContextOptionsBuilder optionsBuilder)
+       {
+           if (optionsBuilder.IsConfigured)
+               return;
+
+           optionsBuilder.UseSqlServer(
+               Environment.GetEnvironmentVariable("SHOP_CONNECTION_STRING")
+               ?? "Server=(localdb)\\mssqllocaldb;Database=Shop;Trusted_Connection=True");
+       }
+   }
+   ```
+
+   The same hook also makes the parameterless constructor usable at runtime.
+   When the context is created through `DbContextOptions` (for example by
+   `AddDbContext`), `optionsBuilder.IsConfigured` is `true`, so skip your
+   configuration in that case.
+
+4. Run the tools:
+
+   ```bash
+   dotnet ef dbcontext info --project ./Models
+   dotnet ef migrations add InitialCreate --project ./Models
+   ```
+
+`OnModelCreatingPartial(ModelBuilder)` is emitted unconditionally and is called
+at the end of `OnModelCreating`, after all generated configuration classes have
+been applied. Implement it to add indexes, converters, or owned types without
+editing generated files. Both hooks are declared in the generated context and
+implemented in a separate file, so regeneration never overwrites them.
 
 ## Repository layout
 

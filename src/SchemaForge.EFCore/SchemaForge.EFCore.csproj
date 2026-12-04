@@ -12,8 +12,19 @@
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 
+  <!--
+    Deliberately no EF Core package reference: this package emits C# source and must stay
+    provider-agnostic. Generated code requires EF Core 8.0+ with a relational provider
+    (and Microsoft.EntityFrameworkCore.Design for `dotnet ef`); see the README section
+    "EF Core compatibility" for the full contract.
+  -->
   <ItemGroup>
     <PackageReference Include="NSwag.Core" Version="14.8.0" />
+    <PackageReference Include="YamlDotNet" Version="18.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SchemaForge.EFCore.Tests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -9,7 +9,9 @@ public sealed class PdcProperty
     /// <summary>
     /// The property type. One of: <c>string</c>, <c>int</c>, <c>long</c>, <c>short</c>,
     /// <c>guid</c>, <c>bool</c>, <c>decimal</c>, <c>double</c>, <c>float</c>, <c>dateTime</c>,
-    /// <c>dateTimeOffset</c>, <c>byte[]</c>, or <c>enum</c>.
+    /// <c>dateTimeOffset</c>, <c>byte[]</c>, or <c>enum</c>. A collection is expressed by
+    /// appending <c>[]</c> to a scalar type (for example <c>string[]</c> or <c>int[]</c>);
+    /// <c>enum[]</c> additionally requires <see cref="EnumType"/>.
     /// </summary>
     public string Type { get; set; } = "string";
 
