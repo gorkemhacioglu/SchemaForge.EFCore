@@ -1,6 +1,18 @@
 {
   "namespace": "Acme.Shop.Domain",
   "dbContextName": "ShopDbContext",
+  "enums": [
+    {
+      "name": "OrderStatus",
+      "values": [
+        "Pending",
+        { "name": "Paid", "value": 10 },
+        { "name": "Shipped", "value": 20 },
+        { "name": "Delivered", "value": 30 },
+        { "name": "Cancelled", "value": 40 }
+      ]
+    }
+  ],
   "entities": [
     {
       "name": "Product",
@@ -43,7 +55,8 @@
         { "name": "Id", "type": "guid", "required": true },
         { "name": "OrderNumber", "type": "string", "required": true, "maxLength": 40 },
         { "name": "CustomerId", "type": "guid", "required": true },
-        { "name": "PlacedAt", "type": "dateTime", "required": true }
+        { "name": "PlacedAt", "type": "dateTime", "required": true },
+        { "name": "Status", "type": "enum", "enumType": "OrderStatus", "required": true }
       ],
       "primaryKey": ["Id"],
       "relationships": [

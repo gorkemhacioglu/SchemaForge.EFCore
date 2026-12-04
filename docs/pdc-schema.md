@@ -11,6 +11,34 @@ Code First models.
 | `namespace`     | string   | no       | `"Generated"`  | C# namespace for all generated files.           |
 | `dbContextName` | string   | no       | `"AppDbContext"` | Name of the generated `DbContext` class.      |
 | `entities`      | array    | yes      | —              | The entities to generate.                       |
+| `enums`         | array    | no       | `[]`           | Enum definitions to generate as C# enums.       |
+
+## Enum
+
+Each entry defines a C# `enum` referenced by properties whose `type` is `enum`.
+
+| Field    | Type   | Required | Default | Description                                       |
+| -------- | ------ | -------- | ------- | ------------------------------------------------- |
+| `name`   | string | yes      | —       | C# enum type name.                                |
+| `values` | array  | yes      | —       | Enum members (see below); at least one required.  |
+
+A value is either a plain string (the member name) or an object:
+
+| Field   | Type    | Required | Default | Description                          |
+| ------- | ------- | -------- | ------- | ------------------------------------ |
+| `name`  | string  | yes      | —       | Member name.                         |
+| `value` | integer | no       | (none)  | Explicit numeric value.              |
+
+```json
+"enums": [
+  {
+    "name": "OrderStatus",
+    "values": [ "Pending", { "name": "Shipped", "value": 10 } ]
+  }
+]
+```
+
+Properties use an enum via `"type": "enum"` and `"enumType": "OrderStatus"`.
 
 ## Entity
 

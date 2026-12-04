@@ -14,4 +14,7 @@ public sealed class PdcDocument
 
     /// <summary>The entities to generate.</summary>
     public List<PdcEntity> Entities { get; set; } = new();
+
+    /// <summary>The C# enum types to generate, referenced by <see cref="PdcProperty.EnumType"/>.</summary>
+    public List<PdcEnum> Enums { get; set; } = new();
 }

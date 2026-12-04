@@ -15,6 +15,7 @@ public partial class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(x => x.OrderNumber).IsRequired().HasMaxLength(40);
         builder.Property(x => x.CustomerId).IsRequired();
         builder.Property(x => x.PlacedAt).IsRequired();
+        builder.Property(x => x.Status).IsRequired();
         builder.HasMany(x => x.Items).WithOne(y => y.Order).HasForeignKey(y => y.OrderId).OnDelete(DeleteBehavior.Cascade);
     }
 }

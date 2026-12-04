@@ -56,9 +56,16 @@ Output: `Product.cs`, `ProductConfiguration.cs`, and `ShopDbContext.cs`.
   and delete-behavior configuration.
 - Type mapping: `string`, `int`, `long`, `short`, `guid`, `bool`, `decimal`,
   `double`, `float`, `dateTime`, `dateTimeOffset`, `byte[]`, `enum`.
+- Enum definitions: declare `enums` and get a C# `enum` plus strongly-typed
+  enum properties.
 - Fluent API configuration classes (`IEntityTypeConfiguration<T>`), wired
   automatically into `OnModelCreating`.
-- OpenAPI/Swagger import (via NSwag) to bootstrap a PDC from an API contract.
+- Optional data-annotation output (`[Key]`, `[Required]`, `[MaxLength]`,
+  `[Column]`, `[Precision]`, `[Index]`, `[PrimaryKey]`) alongside the fluent
+  configuration.
+- OpenAPI/Swagger import (via NSwag) to bootstrap a PDC from an API contract,
+  deriving primary keys (`x-key` or a conventional `Id`), unique indexes
+  (`x-unique`), and one-to-many relationships from arrays of `$ref`.
 
 ## Repository layout
 
