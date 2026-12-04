@@ -18,6 +18,19 @@ public partial class ShopDbContext : DbContext
     public DbSet<Order> Orders { get; set; } = null!;
     public DbSet<OrderItem> OrderItems { get; set; } = null!;
 
+    /// <summary>
+    /// Configures the provider when the context is created without <see cref="DbContextOptions"/>,
+    /// including by the design-time tools. Implement <c>OnConfiguringPartial</c> in your own
+    /// partial-class file to call the provider's <c>Use...</c> method.
+    /// </summary>
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        base.OnConfiguring(optionsBuilder);
+        OnConfiguringPartial(optionsBuilder);
+    }
+
+    partial void OnConfiguringPartial(DbContextOptionsBuilder optionsBuilder);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -25,5 +38,8 @@ public partial class ShopDbContext : DbContext
         modelBuilder.ApplyConfiguration(new CustomerConfiguration());
         modelBuilder.ApplyConfiguration(new OrderConfiguration());
         modelBuilder.ApplyConfiguration(new OrderItemConfiguration());
+        OnModelCreatingPartial(modelBuilder);
     }
+
+    partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
 }
