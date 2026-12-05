@@ -9,6 +9,52 @@ releases until 1.0.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+Adds Bitol ODCS data-contract import.
+
+### Added
+
+- ODCS (Bitol Open Data Contract Standard) import for v3.0.x, v3.1.x, and
+  v3.2.x. `OdcsImporter` maps `schema` tables and views to entities, properties
+  to typed columns, `primaryKey`/`primaryKeyPosition` to ordered keys,
+  `required`/`unique` metadata, and scalar or composite `foreignKey`
+  relationships. Non-schema sections are ignored, and unsupported nested
+  objects or arrays of objects are rejected with a clear error. Later ODCS
+  versions (v3.3+, v4) are rejected explicitly. See
+  [docs/odcs-import.md](docs/odcs-import.md).
+- ODCS v3.2 logical types: `map` is imported as a JSON-text `string` column and
+  `vector` as a scalar array (`float[]` by default, selected by
+  `logicalTypeOptions.elementType`). Property-level `enum` metadata is accepted
+  and the property keeps its scalar storage type.
+- CLI `--odcs` input (local YAML file or HTTP(S) URL), mutually exclusive with
+  `--openapi`, reusing the importer -> PDC -> generator pipeline.
+
+### Fixed
+
+- ODCS foreign keys are now validated and normalized against the principal
+  primary key, fixing EF Core models that failed to build: composite foreign
+  keys are reordered to `primaryKeyPosition` order, redundant property-level
+  relationships that restate part of a composite key are folded into it, and
+  foreign keys that target a non-key column, part of a composite key, or a
+  type-mismatched column are rejected with a clear error instead of producing
+  an invalid model (GOR-56).
+- Added EF Core model-validation tests that materialize `DbContext.Model` for
+  the fixtures and the upstream v3.1.0/v3.2.0 examples, so this class of
+  invalid-model regression fails the suite instead of only compiling C#.
+- Fully qualified ODCS relationship references now resolve the final segment
+  against the target property's `name` when it matches no declared `id`. The
+  upstream `relationships.odcs.yaml` references properties by name, and those
+  foreign keys were previously dropped without a diagnostic (GOR-56).
+- ODCS v3.2 `vector` element types are read from `logicalTypeOptions`, where
+  the specification defines them, instead of a property-level `vector` block.
+  The upstream vector example now maps `int8` to `short[]`, `float64` to
+  `double[]`, and `binary` to `byte[]` instead of importing them all as
+  `float[]` (GOR-56).
+- ODCS `array` properties without `items` are now accepted and imported as
+  `string[]` instead of aborting the contract. `items` is optional in the ODCS
+  JSON Schema, and the upstream all-data-types example relies on this (GOR-56).
+
 ## [0.1.0] - 2026-12-05
 
 First stable release, published to NuGet.org as `0.1.0`.

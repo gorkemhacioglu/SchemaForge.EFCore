@@ -6,10 +6,10 @@
     <Deterministic>true</Deterministic>
 
     <!--
-      First stable release. The release workflow publishes only when the pushed
-      tag (v<Version>) matches this value exactly; see docs/releasing.md.
+      Current release version. The release workflow publishes only when the
+      pushed tag (v<Version>) matches this value exactly; see docs/releasing.md.
     -->
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
 
     <Authors>GORKIE</Authors>
     <Company>GORKIE</Company>

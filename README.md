@@ -8,7 +8,10 @@ ready-to-use C# entity classes, a `DbContext`, and fluent
 
 It uses [NSwag](https://github.com/RicoSuter/NSwag) to also read
 **OpenAPI 3.0 / Swagger 2.0** schemas as a starting point, so you can generate a
-persistence model straight from an API contract.
+persistence model straight from an API contract. It can also import
+[Bitol **ODCS**](https://bitol-io.github.io/open-data-contract-standard/)
+v3.0–v3.2 data contracts, so an existing YAML data contract can drive the
+model directly.
 
 ## Why
 
@@ -19,25 +22,25 @@ generates the rest.
 
 ## Install
 
-SchemaForge.EFCore `0.1.0` is the first stable release and is published to
+SchemaForge.EFCore `0.2.0` is the current stable release and is published to
 NuGet.org.
 
 Install the CLI as a global dotnet tool:
 
 ```bash
-dotnet tool install --global SchemaForge.EFCore.Cli --version 0.1.0
+dotnet tool install --global SchemaForge.EFCore.Cli --version 0.2.0
 ```
 
 Add the library to a consumer project:
 
 ```bash
-dotnet add package SchemaForge.EFCore --version 0.1.0
+dotnet add package SchemaForge.EFCore --version 0.2.0
 ```
 
 Or reference it directly:
 
 ```xml
-<PackageReference Include="SchemaForge.EFCore" Version="0.1.0" />
+<PackageReference Include="SchemaForge.EFCore" Version="0.2.0" />
 ```
 
 To build the packages from source instead, run `dotnet pack` and install from
@@ -45,7 +48,7 @@ the local `artifacts` folder:
 
 ```bash
 dotnet pack src/SchemaForge.EFCore.Cli/SchemaForge.EFCore.Cli.csproj -c Release -o artifacts
-dotnet tool install --global --add-source ./artifacts SchemaForge.EFCore.Cli --version 0.1.0
+dotnet tool install --global --add-source ./artifacts SchemaForge.EFCore.Cli --version 0.2.0
 ```
 
 ## Quick start
@@ -77,6 +80,24 @@ Input (`pdc.json`):
 ```
 
 Output: `Product.cs`, `ProductConfiguration.cs`, and `ShopDbContext.cs`.
+
+## Input formats
+
+`generate --input` accepts three kinds of input. PDC is the default; the other
+two are opt-in and may be read from a local file or an HTTP(S) URL.
+
+| Input | Flag | Notes |
+| ----- | ---- | ----- |
+| PDC JSON | (default) | The native format described in [docs/pdc-schema.md](docs/pdc-schema.md). The generated output is deterministic for a given PDC. |
+| OpenAPI 3.0 / Swagger 2.0 | `--openapi` | JSON or YAML. Object schemas become entities; keys, unique indexes, and relationships are inferred. |
+| ODCS v3.0–v3.2 | `--odcs` | Bitol Open Data Contract Standard YAML. The `schema` section is mapped to PDC, including v3.2 `map`/`vector`; see [docs/odcs-import.md](docs/odcs-import.md). |
+
+```bash
+schemaforge-efcore generate --input openapi.yaml --openapi --output ./Models
+schemaforge-efcore generate --input orders.odcs.yaml --odcs --output ./Models
+```
+
+`--openapi` and `--odcs` are mutually exclusive.
 
 ## Programmatic use
 
@@ -120,6 +141,12 @@ PDC already lives on disk.
 - OpenAPI/Swagger import (via NSwag) to bootstrap a PDC from an API contract,
   deriving primary keys (`x-key` or a conventional `Id`), unique indexes
   (`x-unique`), and one-to-many relationships from arrays of `$ref`.
+- ODCS (Bitol Open Data Contract Standard) v3.0–v3.2 import (`--odcs`): tables
+  and views, typed columns, ordered primary keys, `required`/`unique` metadata,
+  and scalar or composite foreign keys. Foreign keys are validated and
+  normalized against the principal primary key so the emitted EF Core model is
+  valid. v3.2 `map`, `vector`, and `enum` metadata are accepted. See
+  [docs/odcs-import.md](docs/odcs-import.md) for the mapping and limitations.
 
 ## EF Core compatibility
 
@@ -212,9 +239,9 @@ implemented in a separate file, so regeneration never overwrites them.
 
 ## Status
 
-Stable (`0.1.0`). See [CHANGELOG.md](CHANGELOG.md) for release notes,
-[docs/](docs) for the PDC format, and [docs/releasing.md](docs/releasing.md) for
-the release process.
+Stable (`0.2.0`). See [CHANGELOG.md](CHANGELOG.md) for release notes,
+[docs/](docs) for the PDC format and ODCS import, and
+[docs/releasing.md](docs/releasing.md) for the release process.
 
 ## Releasing
 

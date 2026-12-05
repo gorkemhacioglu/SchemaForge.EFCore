@@ -47,6 +47,7 @@ public class CliTests
         Assert.Contains("--force", result.Stdout);
         Assert.Contains("--clean", result.Stdout);
         Assert.Contains("--dry-run", result.Stdout);
+        Assert.Contains("--odcs", result.Stdout);
         Assert.Empty(result.Stderr);
     }
 
@@ -127,6 +128,77 @@ public class CliTests
         Assert.Equal(1, result.ExitCode);
         Assert.StartsWith("Error:", result.Stderr);
         Assert.Contains("OpenAPI", result.Stderr);
+        Assert.DoesNotContain("   at ", result.Stderr);
+    }
+
+    [Fact]
+    public async Task Generate_OdcsInput_GeneratesModel()
+    {
+        using var temp = new TempDirectory();
+        var input = temp.WriteFile("contract.odcs.yaml", OdcsFixtures.ContractYaml);
+        var output = temp.PathTo("out");
+
+        var result = await RunAsync(
+            "generate",
+            "--input", input,
+            "--output", output,
+            "--odcs",
+            "--namespace", "Sales.Domain");
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Empty(result.Stderr);
+
+        var orders = await File.ReadAllTextAsync(Path.Combine(output, "Orders.cs"));
+        Assert.Contains("namespace Sales.Domain;", orders);
+        Assert.Contains("public long OrderId { get; set; }", orders);
+        Assert.Contains("public DateTime OrderDate { get; set; }", orders);
+        Assert.Contains("public decimal Total { get; set; }", orders);
+
+        var ordersConfiguration = await File.ReadAllTextAsync(
+            Path.Combine(output, "OrdersConfiguration.cs"));
+        Assert.Contains("HasMany(x => x.OrderLines)", ordersConfiguration);
+        Assert.Contains("HasForeignKey(y => y.OrderId)", ordersConfiguration);
+
+        var customersConfiguration = await File.ReadAllTextAsync(
+            Path.Combine(output, "CustomersConfiguration.cs"));
+        Assert.Contains("HasMany(x => x.Orders)", customersConfiguration);
+        Assert.Contains("HasForeignKey(y => y.CustomerId)", customersConfiguration);
+    }
+
+    [Fact]
+    public async Task Generate_OdcsAndOpenApi_AreMutuallyExclusive()
+    {
+        using var temp = new TempDirectory();
+        var input = temp.WriteFile("contract.odcs.yaml", OdcsFixtures.ContractYaml);
+
+        var result = await RunAsync(
+            "generate",
+            "--input", input,
+            "--output", temp.PathTo("out"),
+            "--openapi",
+            "--odcs");
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Contains("mutually exclusive", result.Stderr);
+    }
+
+    [Fact]
+    public async Task Generate_InvalidOdcs_ReturnsCleanErrorWithoutStackTrace()
+    {
+        using var temp = new TempDirectory();
+        var input = temp.WriteFile(
+            "broken.odcs.yaml",
+            "apiVersion: v2.0.0\nkind: DataContract\nschema: []\n");
+
+        var result = await RunAsync(
+            "generate",
+            "--input", input,
+            "--output", temp.PathTo("out"),
+            "--odcs");
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.StartsWith("Error:", result.Stderr);
+        Assert.Contains("apiVersion", result.Stderr);
         Assert.DoesNotContain("   at ", result.Stderr);
     }
 

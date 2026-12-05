@@ -50,6 +50,7 @@ public static class Program
         string? @namespace = null;
         string? dbContext = null;
         var openApi = false;
+        var odcs = false;
         var annotations = false;
         var configurations = true;
         var force = false;
@@ -86,6 +87,9 @@ public static class Program
                 case "--openapi":
                     openApi = true;
                     break;
+                case "--odcs":
+                    odcs = true;
+                    break;
                 case "--design-time-factory":
                     designTimeFactory = true;
                     break;
@@ -118,8 +122,15 @@ public static class Program
             return 2;
         }
 
-        // OpenAPI input may be a JSON/YAML file or an HTTP(S) URL; everything else is a local file.
-        var inputIsUrl = openApi && IsHttpUrl(input);
+        if (openApi && odcs)
+        {
+            stderr.WriteLine("Error: --openapi and --odcs are mutually exclusive.");
+            stderr.WriteLine("Run 'schemaforge-efcore generate --help' for usage.");
+            return 2;
+        }
+
+        // OpenAPI and ODCS input may be a file or an HTTP(S) URL; PDC is always a local file.
+        var inputIsUrl = (openApi || odcs) && IsHttpUrl(input);
         if (!inputIsUrl && !File.Exists(input))
         {
             stderr.WriteLine($"Error: input file not found: {input}");
@@ -134,6 +145,12 @@ public static class Program
                 document = inputIsUrl
                     ? await OpenApiImporter.ImportFromUrlAsync(input, @namespace ?? "Generated").ConfigureAwait(false)
                     : await OpenApiImporter.ImportFromFileAsync(input, @namespace ?? "Generated").ConfigureAwait(false);
+            }
+            else if (odcs)
+            {
+                document = inputIsUrl
+                    ? await OdcsImporter.ImportFromUrlAsync(input, @namespace ?? "Generated").ConfigureAwait(false)
+                    : await OdcsImporter.ImportFromFileAsync(input, @namespace ?? "Generated").ConfigureAwait(false);
             }
             else
             {
@@ -158,7 +175,7 @@ public static class Program
         }
         catch (Exception ex)
         {
-            var kind = openApi ? "OpenAPI/Swagger" : "PDC";
+            var kind = openApi ? "OpenAPI/Swagger" : odcs ? "ODCS" : "PDC";
             stderr.WriteLine($"Error: '{input}' is not a valid {kind} document. {ex.Message}");
             return 1;
         }
@@ -343,10 +360,12 @@ public static class Program
 
             Usage:
               schemaforge-efcore generate --input <pdc.json> [options]
+              schemaforge-efcore generate --input <openapi.yaml> --openapi [options]
+              schemaforge-efcore generate --input <contract.odcs.yaml> --odcs [options]
               schemaforge-efcore generate --help
 
             Commands:
-              generate               Generate models from a PDC or OpenAPI definition.
+              generate               Generate models from a PDC, OpenAPI, or ODCS definition.
 
             Global options:
               -v, --version          Print version.
@@ -359,13 +378,16 @@ public static class Program
         writer.WriteLine(
             """
             Usage:
-              schemaforge-efcore generate --input <pdc.json> [options]
+              schemaforge-efcore generate --input <path> [options]
 
             Options:
-              -i, --input <path>      Path to the input definition. Required. With --openapi this
-                                      may also be an HTTP(S) URL.
+              -i, --input <path>      Path to the input definition. Required. With --openapi or
+                                      --odcs this may also be an HTTP(S) URL.
                   --openapi           Treat the input as an OpenAPI 3.0 / Swagger 2.0 JSON or YAML
                                       document, or download it from an HTTP(S) URL.
+                  --odcs              Treat the input as a Bitol Open Data Contract Standard (ODCS)
+                                      v3.0–v3.2 YAML document, or download it from an HTTP(S) URL.
+                                      Cannot be combined with --openapi.
                   --design-time-factory
                                       Emit an IDesignTimeDbContextFactory for dotnet ef migrations.
               -o, --output <dir>      Output directory (default: current directory).

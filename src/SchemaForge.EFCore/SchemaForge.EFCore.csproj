@@ -8,8 +8,8 @@
     <TargetFrameworks>net8.0;net10.0;net11.0</TargetFrameworks>
     <RootNamespace>SchemaForge.EFCore</RootNamespace>
     <PackageId>SchemaForge.EFCore</PackageId>
-    <Description>Generates EF Core Code First models and configurations from declarative PDC (Persistence Data Contract) definitions, using NSwag to read OpenAPI/Swagger schemas.</Description>
-    <PackageTags>ef-core;entity-framework;code-first;codegen;openapi;swagger;nswag;pdc;persistence;generator</PackageTags>
+    <Description>Generates EF Core Code First models and configurations from declarative PDC (Persistence Data Contract) definitions, using NSwag to read OpenAPI/Swagger schemas and importing Bitol ODCS data contracts.</Description>
+    <PackageTags>ef-core;entity-framework;code-first;codegen;openapi;swagger;nswag;pdc;odcs;data-contract;persistence;generator</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
