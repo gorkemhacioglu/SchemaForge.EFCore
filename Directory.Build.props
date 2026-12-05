@@ -5,8 +5,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
 
-    <!-- Prerelease until the board resolves the NuGet prefix/trademark and release decisions. -->
-    <Version>0.1.0-preview.1</Version>
+    <!--
+      First stable release. The release workflow publishes only when the pushed
+      tag (v<Version>) matches this value exactly; see docs/releasing.md.
+    -->
+    <Version>0.1.0</Version>
 
     <Authors>GORKIE</Authors>
     <Company>GORKIE</Company>

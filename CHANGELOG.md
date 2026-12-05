@@ -4,9 +4,14 @@ All notable changes to SchemaForge.EFCore are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-As an early preview, breaking changes may still occur between prereleases.
+As an early-stage project, breaking changes may still occur between minor
+releases until 1.0.
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-05
+
+First stable release, published to NuGet.org as `0.1.0`.
 
 ### Added
 
@@ -30,11 +35,18 @@ As an early preview, breaking changes may still occur between prereleases.
   inferred keys generate non-nullable C# types even when the schema omits them
   from `required` (GOR-48).
 
+### Packaging and release
+
+- Version promoted from `0.1.0-preview.1` to the first stable release,
+  `0.1.0`.
+- Added [docs/releasing.md](docs/releasing.md), the tag-driven release runbook
+  covering the version bump, changelog, tag, publish, and verification steps.
+- README install instructions now install from NuGet.org instead of a local
+  `artifacts` folder.
+
 ## [0.1.0-preview.1] - 2026-12-05
 
-First early-preview release. The packages are not published to NuGet.org yet;
-build them from this repository and install from the local `artifacts` folder
-(see the README).
+First early-preview release, published to NuGet.org.
 
 ### Added
 
@@ -64,7 +76,7 @@ build them from this repository and install from the local `artifacts` folder
 - SourceLink metadata, portable symbols (`snupkg`), and NuGet package
   validation are enabled.
 - Release workflow hardened: tag/version consistency check, build and publish
-  jobs, package artifact upload, a protected `nuget-release` environment,
+  jobs, package artifact upload, a protected `production` environment,
   provenance attestation, optional NuGet package signing, GitHub release
   creation, and no `--skip-duplicate` (version collisions now fail loudly).
 

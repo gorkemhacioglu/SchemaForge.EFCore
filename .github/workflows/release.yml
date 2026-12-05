@@ -15,9 +15,12 @@ name: Release
 # publish makes it permanent, so publish within that window.
 #
 # Repository setup required once:
-#   - Settings > Environments > `production`: add required reviewers (and,
-#     optionally, a wait timer) so nobody can publish without approving the
-#     job. Keep the name `production`; nuget.org validates it in the OIDC token.
+#   - Settings > Environments > `production`: allow tags matching `v*` with a
+#     deployment branch policy, and add required reviewers (and, optionally, a
+#     wait timer) so nobody can publish without approving the job. Without
+#     reviewers the tag push publishes immediately. Keep the name `production`;
+#     nuget.org validates it in the OIDC token.
+#   - Full release runbook: docs/releasing.md.
 #   - The publish job exchanges a GitHub OIDC token for a one-hour NuGet API key
 #     through NuGet/login, so no NUGET_API_KEY secret is needed.
 #   - Optional package signing: set NUGET_SIGNING_CERTIFICATE_BASE64 (PFX,
