@@ -25,7 +25,8 @@ name: Release
 #     environment.
 #   - GitHub artifact attestations need `id-token: write`/`attestations: write`
 #     (already granted for the publish job) and a public repo or GitHub
-#     Enterprise for private repos.
+#     Enterprise Cloud for private repos. The step is skipped automatically on
+#     private repositories so it cannot fail the release after publishing.
 
 on:
   push:
@@ -177,7 +178,11 @@ jobs:
             --source https://api.nuget.org/v3/index.json \
             --api-key "$NUGET_API_KEY"
 
+      # Attestations are unavailable for user-owned private repositories (they
+      # require GitHub Enterprise Cloud), so skip rather than fail the run after
+      # the packages have already been pushed.
       - name: Attest package provenance
+        if: ${{ github.event.repository.visibility == 'public' }}
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
