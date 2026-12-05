@@ -17,10 +17,45 @@ entity, the `DbSet`, the key/index/relationship configuration, the column
 mappings. SchemaForge.EFCore makes the schema the single source of truth and
 generates the rest.
 
+## Install (early preview)
+
+> **Early preview:** `0.1.0-preview.1` is **not published to NuGet.org yet**, so
+> `dotnet tool install SchemaForge.EFCore.Cli` cannot work for a regular
+> consumer. Build the packages from this checkout and install them from the
+> local `artifacts` folder until the release and naming decision is finalized.
+
+Pack and install the CLI:
+
+```bash
+dotnet pack src/SchemaForge.EFCore.Cli/SchemaForge.EFCore.Cli.csproj -c Release -o artifacts
+dotnet tool install --global --add-source ./artifacts SchemaForge.EFCore.Cli --version 0.1.0-preview.1
+```
+
+Pack the library and reference it from a consumer project:
+
+```bash
+dotnet pack src/SchemaForge.EFCore/SchemaForge.EFCore.csproj -c Release -o artifacts
+```
+
+```xml
+<!-- In the consumer project: -->
+<PackageReference Include="SchemaForge.EFCore" Version="0.1.0-preview.1" />
+```
+
+```bash
+# Restore from the local package folder plus NuGet.org for dependencies.
+dotnet restore --source ./artifacts --source https://api.nuget.org/v3/index.json
+```
+
+Once the preview is published, the equivalent public install command is:
+
+```bash
+dotnet tool install --global SchemaForge.EFCore.Cli --version 0.1.0-preview.1
+```
+
 ## Quick start
 
 ```bash
-dotnet tool install --global SchemaForge.EFCore.Cli
 schemaforge-efcore generate --input pdc.json --output ./Models --namespace MyApp.Domain
 ```
 
@@ -50,8 +85,9 @@ Output: `Product.cs`, `ProductConfiguration.cs`, and `ShopDbContext.cs`.
 
 ## Programmatic use
 
-Reference the `SchemaForge.EFCore` package and call the `SchemaForgeGenerator`
-facade:
+Reference the `SchemaForge.EFCore` package (see
+[Install (early preview)](#install-early-preview) for the local package path)
+and call the `SchemaForgeGenerator` facade:
 
 ```csharp
 using SchemaForge.EFCore;
@@ -181,7 +217,8 @@ implemented in a separate file, so regeneration never overwrites them.
 
 ## Status
 
-Early preview. See [docs/](docs) and the project plan for the roadmap.
+Early preview (`0.1.0-preview.1`). See [CHANGELOG.md](CHANGELOG.md) for release
+notes, [docs/](docs) for the PDC format, and the project plan for the roadmap.
 
 ## License
 

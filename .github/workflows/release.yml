@@ -1,13 +1,33 @@
 name: Release
 
+# Publishing is tag-driven: push a tag that exactly matches the package version,
+# for example v0.1.0-preview.1 for <Version>0.1.0-preview.1</Version> in
+# Directory.Build.props. The build job fails before publishing when they differ.
+#
+# Repository setup required once:
+#   - Settings > Environments > `nuget-release`: add required reviewers (and,
+#     optionally, a wait timer). The NUGET_API_KEY secret belongs to that
+#     environment so nobody can publish without approving the job.
+#   - Optional package signing: set NUGET_SIGNING_CERTIFICATE_BASE64 (PFX,
+#     base64) and NUGET_SIGNING_CERTIFICATE_PASSWORD in the same environment.
+#   - GitHub artifact attestations need `id-token: write`/`attestations: write`
+#     (already granted for the publish job) and a public repo or GitHub
+#     Enterprise for private repos.
+
 on:
   push:
     tags:
       - 'v*'
 
+permissions:
+  contents: read
+
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      is_prerelease: ${{ steps.version.outputs.is_prerelease }}
     steps:
       - uses: actions/checkout@v4
 
@@ -20,6 +40,33 @@ jobs:
             8.0.x
             10.0.x
 
+      - name: Verify tag matches the package version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(dotnet msbuild src/SchemaForge.EFCore/SchemaForge.EFCore.csproj -nologo -getProperty:PackageVersion)"
+          tag="${GITHUB_REF_NAME#v}"
+
+          echo "Tag:             $GITHUB_REF_NAME"
+          echo "Package version: $version"
+
+          if [ -z "$version" ]; then
+            echo "::error::Could not read PackageVersion from the library project."
+            exit 1
+          fi
+
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' does not match package version '$version'. Push a tag that matches Directory.Build.props."
+            exit 1
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          case "$version" in
+            *-*) echo "is_prerelease=true" >> "$GITHUB_OUTPUT" ;;
+            *)   echo "is_prerelease=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
       - name: Restore
         run: dotnet restore SchemaForge.EFCore.sln
 
@@ -29,11 +76,102 @@ jobs:
       - name: Test
         run: dotnet test SchemaForge.EFCore.sln --no-build --configuration Release --verbosity normal
 
+      # SourceLink, symbols (*.snupkg), and package validation come from
+      # Directory.Build.props, so these packs are release-ready.
       - name: Pack library
         run: dotnet pack src/SchemaForge.EFCore/SchemaForge.EFCore.csproj --no-build --configuration Release --output artifacts
 
       - name: Pack CLI
         run: dotnet pack src/SchemaForge.EFCore.Cli/SchemaForge.EFCore.Cli.csproj --no-build --configuration Release --output artifacts
 
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: |
+            artifacts/*.nupkg
+            artifacts/*.snupkg
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    # Protected environment: requires reviewer approval before this job runs.
+    environment: nuget-release
+    permissions:
+      contents: write   # create the GitHub release
+      id-token: write   # provenance attestation (OIDC)
+      attestations: write
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          name: nuget-packages
+          path: artifacts
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # Optional NuGet package signing. Skipped cleanly until a certificate is
+      # configured in the nuget-release environment.
+      - name: Sign packages
+        env:
+          NUGET_SIGNING_CERTIFICATE_BASE64: ${{ secrets.NUGET_SIGNING_CERTIFICATE_BASE64 }}
+          NUGET_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.NUGET_SIGNING_CERTIFICATE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${NUGET_SIGNING_CERTIFICATE_BASE64:-}" ]; then
+            echo "No signing certificate configured; skipping package signing."
+            exit 0
+          fi
+
+          certificate="$RUNNER_TEMP/nuget-signing.pfx"
+          trap 'rm -f "$certificate"' EXIT
+          echo "$NUGET_SIGNING_CERTIFICATE_BASE64" | base64 --decode > "$certificate"
+
+          for package in artifacts/*.nupkg; do
+            dotnet nuget sign "$package" \
+              --certificate-path "$certificate" \
+              --certificate-password "$NUGET_SIGNING_CERTIFICATE_PASSWORD" \
+              --timestamper https://timestamp.digicert.com
+          done
+
       - name: Publish to NuGet.org
-        run: dotnet nuget push artifacts/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # No --skip-duplicate: a version collision must fail the release
+          # loudly instead of silently shipping nothing. dotnet nuget push also
+          # uploads the sibling .snupkg symbol package for each .nupkg.
+          dotnet nuget push artifacts/*.nupkg \
+            --source https://api.nuget.org/v3/index.json \
+            --api-key "$NUGET_API_KEY"
+
+      - name: Attest package provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            artifacts/*.nupkg
+            artifacts/*.snupkg
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          IS_PRERELEASE: ${{ needs.build.outputs.is_prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--title "$GITHUB_REF_NAME" --generate-notes --verify-tag)
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" \
+            artifacts/*.nupkg artifacts/*.snupkg \
+            "${args[@]}"
