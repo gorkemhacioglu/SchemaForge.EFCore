@@ -4,12 +4,25 @@ name: Release
 # for example v0.1.0-preview.1 for <Version>0.1.0-preview.1</Version> in
 # Directory.Build.props. The build job fails before publishing when they differ.
 #
+# NuGet Trusted Publishing (no stored API key). The policy created on nuget.org
+# must match this workflow exactly:
+#   - Publisher:        GitHub Actions
+#   - Repository owner: gorkemhacioglu
+#   - Repository:       SchemaForge.EFCore
+#   - Workflow:         release.yml
+#   - Environment:      production
+# A new policy stays temporarily active for 7 days; the first successful
+# publish makes it permanent, so publish within that window.
+#
 # Repository setup required once:
-#   - Settings > Environments > `nuget-release`: add required reviewers (and,
-#     optionally, a wait timer). The NUGET_API_KEY secret belongs to that
-#     environment so nobody can publish without approving the job.
+#   - Settings > Environments > `production`: add required reviewers (and,
+#     optionally, a wait timer) so nobody can publish without approving the
+#     job. Keep the name `production`; nuget.org validates it in the OIDC token.
+#   - The publish job exchanges a GitHub OIDC token for a one-hour NuGet API key
+#     through NuGet/login, so no NUGET_API_KEY secret is needed.
 #   - Optional package signing: set NUGET_SIGNING_CERTIFICATE_BASE64 (PFX,
-#     base64) and NUGET_SIGNING_CERTIFICATE_PASSWORD in the same environment.
+#     base64) and NUGET_SIGNING_CERTIFICATE_PASSWORD in the `production`
+#     environment.
 #   - GitHub artifact attestations need `id-token: write`/`attestations: write`
 #     (already granted for the publish job) and a public repo or GitHub
 #     Enterprise for private repos.
@@ -98,10 +111,11 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     # Protected environment: requires reviewer approval before this job runs.
-    environment: nuget-release
+    # The name must match the nuget.org Trusted Publishing policy.
+    environment: production
     permissions:
       contents: write   # create the GitHub release
-      id-token: write   # provenance attestation (OIDC)
+      id-token: write   # Trusted Publishing login + provenance attestation
       attestations: write
     steps:
       - name: Download packages
@@ -116,7 +130,7 @@ jobs:
           dotnet-version: 10.0.x
 
       # Optional NuGet package signing. Skipped cleanly until a certificate is
-      # configured in the nuget-release environment.
+      # configured in the production environment.
       - name: Sign packages
         env:
           NUGET_SIGNING_CERTIFICATE_BASE64: ${{ secrets.NUGET_SIGNING_CERTIFICATE_BASE64 }}
@@ -140,9 +154,19 @@ jobs:
               --timestamper https://timestamp.digicert.com
           done
 
+      # Exchange the GitHub OIDC token for a short-lived NuGet API key. Ask for
+      # it immediately before pushing because the key is valid for one hour and
+      # a token can only be exchanged once. `user` is the nuget.org profile name
+      # that owns the trusted publishing policy, not an email address.
+      - name: NuGet login (OIDC -> temporary API key)
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: gorkemhacioglu
+
       - name: Publish to NuGet.org
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         shell: bash
         run: |
           set -euo pipefail
