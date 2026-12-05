@@ -71,6 +71,81 @@ public class OpenApiImporterTests
     }
 
     [Fact]
+    public async Task Import_MarksConventionalKeyRequiredWhenAbsentFromRequired()
+    {
+        // Regression: an `id` selected as the key was emitted as `Guid?` when the schema
+        // omitted it from `required`, even though EF Core treats key values as non-nullable.
+        const string json = """
+            {
+              "openapi": "3.0.0",
+              "info": { "title": "Pets", "version": "1.0.0" },
+              "paths": {},
+              "components": {
+                "schemas": {
+                  "Pet": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string", "format": "uuid" },
+                      "visits": { "type": "array", "items": { "$ref": "#/components/schemas/Visit" } }
+                    }
+                  },
+                  "Visit": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string", "format": "uuid" },
+                      "visitedAt": { "type": "string", "format": "date-time" }
+                    }
+                  }
+                }
+              }
+            }
+            """;
+
+        var doc = await OpenApiImporter.ImportAsync(json, "Pets.Domain");
+
+        var visit = Assert.Single(doc.Entities, e => e.Name == "Visit");
+        Assert.Equal(new[] { "id" }, visit.PrimaryKey);
+        Assert.True(Assert.Single(visit.Properties, p => p.Name == "id").Required);
+
+        var code = Assert.Single(new EfCoreGenerator(doc).Generate().Files, f => f.Name == "Visit.cs").Content;
+        Assert.Contains("public Guid Id { get; set; }", code);
+        Assert.DoesNotContain("public Guid? Id", code);
+    }
+
+    [Fact]
+    public async Task Import_MarksXKeyPropertyRequiredWhenAbsentFromRequired()
+    {
+        const string json = """
+            {
+              "openapi": "3.0.0",
+              "info": { "title": "Shop", "version": "1.0.0" },
+              "paths": {},
+              "components": {
+                "schemas": {
+                  "Product": {
+                    "type": "object",
+                    "x-key": "sku",
+                    "properties": {
+                      "sku": { "type": "string" },
+                      "name": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+            """;
+
+        var doc = await OpenApiImporter.ImportAsync(json);
+
+        var product = Assert.Single(doc.Entities);
+        Assert.Equal(new[] { "sku" }, product.PrimaryKey);
+        Assert.True(Assert.Single(product.Properties, p => p.Name == "sku").Required);
+
+        var code = Assert.Single(new EfCoreGenerator(doc).Generate().Files, f => f.Name == "Product.cs").Content;
+        Assert.Contains("public string Sku { get; set; } = null!;", code);
+    }
+
+    [Fact]
     public async Task Import_DetectsPrimaryKeyFromXKey()
     {
         const string json = """

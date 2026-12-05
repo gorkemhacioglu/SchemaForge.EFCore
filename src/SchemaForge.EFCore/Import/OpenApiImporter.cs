@@ -432,6 +432,9 @@ public static class OpenApiImporter
             if (property != null
                 && !entity.PrimaryKey.Any(k => string.Equals(k, property.Name, StringComparison.OrdinalIgnoreCase)))
             {
+                // EF Core treats key values as non-nullable, so a key must not inherit the
+                // schema's nullability even when the property is absent from `required`.
+                property.Required = true;
                 entity.PrimaryKey.Add(property.Name);
             }
         }
@@ -447,6 +450,9 @@ public static class OpenApiImporter
 
             if (property != null)
             {
+                // EF Core treats key values as non-nullable, so a key must not inherit the
+                // schema's nullability even when the property is absent from `required`.
+                property.Required = true;
                 entity.PrimaryKey.Add(property.Name);
                 return;
             }

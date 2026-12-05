@@ -23,6 +23,13 @@ As an early preview, breaking changes may still occur between prereleases.
 - The e-commerce sample multi-targets `net10.0;net11.0` (EF Core 10.0.15 and
   11.0.0).
 
+### Fixed
+
+- OpenAPI import now marks a property selected as the primary key (`x-key`, the
+  conventional `Id`/`<Entity>Id` names, or a synthesized key) as required, so
+  inferred keys generate non-nullable C# types even when the schema omits them
+  from `required` (GOR-48).
+
 ## [0.1.0-preview.1] - 2026-12-05
 
 First early-preview release. The packages are not published to NuGet.org yet;
