@@ -135,14 +135,15 @@ EF Core:
 
 | Requirement | Details |
 | ----------- | ------- |
-| EF Core version | Generated code is supported on **EF Core 8.0 or later**. It is validated against EF Core 8.0.11 (minimum) and EF Core 10.0.15 (current LTS). New projects should target .NET 10 with EF Core 10; EF Core 8 reached end of support in November 2026. |
+| Package target frameworks | **`net8.0`, `net10.0`, and `net11.0`.** The library and CLI ship one asset per runtime line, and the test suite runs on each. |
+| EF Core version | Generated code is supported on **EF Core 8.0 or later**. It is validated against EF Core 8.0.11 (minimum), EF Core 10.0.15 (current LTS), and EF Core 11.0.0 (current STS). New projects should target .NET 10 with EF Core 10 (LTS) or .NET 11 with EF Core 11; EF Core 8 reached end of support in November 2026. |
 | Relational provider | A **relational** provider is required, e.g. `Microsoft.EntityFrameworkCore.SqlServer`, `Npgsql.EntityFrameworkCore.PostgreSQL`, or `Microsoft.EntityFrameworkCore.Sqlite`. Provider packages bring in `Microsoft.EntityFrameworkCore.Relational`, which provides the APIs generated code uses (`ToTable`, `HasDatabaseName`, `HasDefaultValue`, `HasPrecision`). The in-memory provider is not relational and cannot build migrations. |
 | Data annotations | `[Precision]` (emitted with `--annotations`) requires **EF Core 7.0 or later**. |
 | Design-time tools | `dotnet ef` migrations additionally require `Microsoft.EntityFrameworkCore.Design` in the consuming project (usually `PrivateAssets="all"`). |
 
 Generated code uses file-scoped namespaces and nullable reference types, so the
 consuming project needs C# 10+ and a compatible target framework (`.NET 8` for
-EF Core 8, `.NET 10` for EF Core 10).
+EF Core 8, `.NET 10` for EF Core 10, `.NET 11` for EF Core 11).
 
 ## Migrations and design-time support
 

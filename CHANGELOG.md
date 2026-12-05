@@ -8,6 +8,21 @@ As an early preview, breaking changes may still occur between prereleases.
 
 ## [Unreleased]
 
+### Added
+
+- .NET 10 and .NET 11 support. The library and CLI now multi-target
+  `net8.0;net10.0;net11.0`, so .NET 10 and .NET 11 consumers resolve a package
+  asset built for their runtime instead of the `net8.0` asset.
+- Compatibility test matrix: the suite multi-targets `net8.0`, `net10.0`, and
+  `net11.0`, running against EF Core 8.0.11, 10.0.15, and 11.0.0 respectively.
+
+### Changed
+
+- SDK pin moved to `11.0.100` in `global.json`; CI and release workflows install
+  the 11.0.x SDK alongside the 8.0.x and 10.0.x runtimes.
+- The e-commerce sample multi-targets `net10.0;net11.0` (EF Core 10.0.15 and
+  11.0.0).
+
 ## [0.1.0-preview.1] - 2026-12-05
 
 First early-preview release. The packages are not published to NuGet.org yet;

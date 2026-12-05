@@ -5,8 +5,9 @@ This sample shows a small e-commerce domain defined as a
 and the EF Core Code First model generated from it under
 [`generated/`](generated).
 
-`Shop.Domain.csproj` targets **.NET 10** and pins **EF Core 10.0.15** (the
-current LTS line) plus `Microsoft.EntityFrameworkCore.Design` so the generated
+`Shop.Domain.csproj` multi-targets **.NET 10** and **.NET 11**, pinning
+**EF Core 10.0.15** (the current LTS line) and **EF Core 11.0.0**
+respectively, plus `Microsoft.EntityFrameworkCore.Design` so the generated
 context can be used with `dotnet ef`. Generated code also supports EF Core 8.0
 and later; see the
 [compatibility section](../../README.md#ef-core-compatibility) for the full
@@ -41,6 +42,9 @@ LocalDB.
 ```bash
 dotnet build samples/ecommerce/Shop.Domain.csproj
 ```
+
+The project builds twice: once for .NET 10 / EF Core 10 and once for .NET 11 /
+EF Core 11.
 
 ## Drift check
 

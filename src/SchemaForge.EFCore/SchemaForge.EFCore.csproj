@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <!--
+      Ship one asset per supported runtime line so consumers on .NET 8, .NET 10,
+      and .NET 11 resolve a matching package asset instead of relying on
+      forward-compatibility of the net8.0 asset alone.
+    -->
+    <TargetFrameworks>net8.0;net10.0;net11.0</TargetFrameworks>
     <RootNamespace>SchemaForge.EFCore</RootNamespace>
     <PackageId>SchemaForge.EFCore</PackageId>
     <Description>Generates EF Core Code First models and configurations from declarative PDC (Persistence Data Contract) definitions, using NSwag to read OpenAPI/Swagger schemas.</Description>

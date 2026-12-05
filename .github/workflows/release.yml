@@ -45,14 +45,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # global.json pins the 10.0.x SDK. The 8.0.x runtime is mounted too so the
-      # net8.0 test assembly can execute.
+      # global.json pins the 11.0.x SDK. The 8.0.x and 10.0.x runtimes are
+      # mounted too so the multi-targeted test assemblies can execute.
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
             8.0.x
             10.0.x
+            11.0.x
 
       - name: Verify tag matches the package version
         id: version
